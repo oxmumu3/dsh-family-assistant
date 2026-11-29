@@ -14,10 +14,17 @@ export async function planSdk(args) {
   const sdk = validateCompatibility(metadata, args[1]);
   const dependencies = { ...metadata.dependencies, ...metadata.devDependencies };
   const usesCordis42 = sdk.startsWith('0.2.3-');
+  const usesToolRegistry = usesCordis42 && sdk !== '0.2.3-alpha.1' && sdk !== '0.2.3-alpha.2';
   const scopedOwner = sdk.startsWith('0.2.2-rc.') || usesCordis42;
-  dependencies['@deepseek-ai/cordis'] = usesCordis42 ? '4.2.0-alpha.1' : scopedOwner ? '4.1.0' : sdk === '0.2.0-rc.2' ? '4.0.4' : '4.0.5';
-  dependencies['@deepseek-ai/schemastery'] = usesCordis42 ? '3.20.0-alpha.1' : scopedOwner ? '3.19.0' : sdk === '0.2.0-rc.2' ? '3.18.4' : '3.18.5';
+  dependencies['@deepseek-ai/cordis'] = usesToolRegistry ? '4.2.0-alpha.2' : usesCordis42 ? '4.2.0-alpha.1' : scopedOwner ? '4.1.0' : sdk === '0.2.0-rc.2' ? '4.0.4' : '4.0.5';
+  dependencies['@deepseek-ai/schemastery'] = usesToolRegistry ? '3.20.0-alpha.2' : usesCordis42 ? '3.20.0-alpha.1' : scopedOwner ? '3.19.0' : sdk === '0.2.0-rc.2' ? '3.18.4' : '3.18.5';
   if(!scopedOwner)for(const name of ['dsh-agent','dsh-session-projection','dsh-system-prompt','dsh-scope','dsh-tool-executor-native','dsh-tool-executor-ptc'])delete dependencies['@deepseek-ai/'+name];
+  if(usesToolRegistry){
+    delete dependencies['@deepseek-ai/dsh-tool-executor-native'];
+    delete dependencies['@deepseek-ai/dsh-tool-executor-ptc'];
+    dependencies['@deepseek-ai/dsh-tool-registry-native'] = sdk;
+    dependencies['@deepseek-ai/dsh-tool-registry-ptc'] = sdk;
+  }
   for (const name of Object.keys(dependencies)) if (name.startsWith('@deepseek-ai/dsh-')) dependencies[name] = sdk;
   for (const name of Object.keys(metadata.peerDependencies ?? {})) if (name.startsWith('@deepseek-ai/dsh-')) dependencies[name] = sdk;
   for (const name of ['dsh-storage', 'dsh-storage-domain', 'dsh-storage-json', 'dsh-client-connection']) dependencies['@deepseek-ai/' + name] = sdk;

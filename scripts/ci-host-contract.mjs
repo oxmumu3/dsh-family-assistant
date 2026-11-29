@@ -11,6 +11,10 @@ const connection=new HostConnectionService(ctx,[],{isAuthenticated:()=>false,aut
 const dispatcher=connection.createSharedFetchHandler('/api');
 ctx.provide('systemPrompt',{tools:()=>()=>{},section:()=>()=>{},getSectionOrder:()=>0});
 const tools=new ToolRuntime(ctx);
+if(typeof tools.setRoot==='function'){
+ const {NativeToolRegistry}=await import('@deepseek-ai/dsh-tools/pipeline');
+ tools.setRoot(new NativeToolRegistry());
+}
 // Only the presentation/model catalog is synthetic. Any inference is forbidden.
 ctx.provide('llm',{listProviders:()=>[],chat:()=>assert.fail('No model calls in compatibility CI')});
 const path='/api/family/control';

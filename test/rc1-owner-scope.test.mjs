@@ -9,12 +9,17 @@ import {SessionProjectionRegistry} from '@deepseek-ai/dsh-session-projection';
 import {SystemPrompt} from '@deepseek-ai/dsh-system-prompt';
 import {ToolRuntime} from '@deepseek-ai/dsh-tools';
 import {createScope} from '@deepseek-ai/dsh-scope';
-import * as Native from '@deepseek-ai/dsh-tool-executor-native';
-import {PtcExecutor} from '@deepseek-ai/dsh-tool-executor-ptc';
 import {HostConnectionService} from '@deepseek-ai/dsh-client-connection';
 import {createOwnerPromptScope} from '../src/owner-prompt-scope.mjs';
 import {ownerPromptSection,OWNER_SECTION_NAME} from '../src/owner-prompt.mjs';
 import * as plugin from '../index.js';
+
+const Native=await import('@deepseek-ai/dsh-tool-registry-native').catch(()=>import('@deepseek-ai/dsh-tool-executor-native'));
+const PtcMod=await import('@deepseek-ai/dsh-tool-registry-ptc').catch(()=>import('@deepseek-ai/dsh-tool-executor-ptc'));
+const makePtc=context=>typeof PtcMod.PtcToolRegistry==='function'?new PtcMod.PtcToolRegistry(context,{name:'run_code'}):new PtcMod.PtcExecutor(context);
+const setHostRoot=(tools,root)=>typeof tools.setRoot==='function'?tools.setRoot(root):tools.setExecutor(root);
+const selectHostRoot=(tools,agent)=>typeof tools.selectRoot==='function'?tools.selectRoot(agent):tools.selectExecutor(agent);
+const NativeRootClass=Native.NativeToolRegistry??Native.NativeToolExecutor;
 
 async function fixture(t,{native=true}={}){
  const ctx=new Context();t.after(()=>ctx.fiber.dispose());
@@ -81,11 +86,11 @@ const synthetic=(name,count)=>({name,description:'Synthetic ordinary Host tool',
 
 test('actual rc1 Owner session keeps the Host PTC executor after the plugin mounts',async t=>{
  const {ctx,agent}=await fixture(t,{native:false});
- const globalPtc=new PtcExecutor(ctx);ctx.tools.setExecutor(globalPtc);
+ const globalPtc=makePtc(ctx);setHostRoot(ctx.tools,globalPtc);
  await mounted(t,ctx);
  const owner=await agent('family_owner_full'),other=await agent('unrelated_full');
  await new Promise(resolve=>setImmediate(resolve));
- assert.equal(ctx.tools.selectExecutor(owner.agent),globalPtc);assert.equal(ctx.tools.selectExecutor(other.agent),globalPtc);
+ assert.equal(selectHostRoot(ctx.tools,owner.agent),globalPtc);assert.equal(selectHostRoot(ctx.tools,other.agent),globalPtc);
  await owner.unregister();await owner.dispose();await other.unregister();await other.dispose();
 });
 
@@ -104,8 +109,8 @@ test('actual rc1 per-agent executor chosen for an Owner session is left exactly 
  const {ctx,agent}=await fixture(t);
  await mounted(t,ctx);
  const owner=await agent('family_owner_chosen');
- const prior=new PtcExecutor(owner.agent.ctx);owner.agent.ctx.tools.setExecutor(prior);
+ const prior=makePtc(owner.agent.ctx);setHostRoot(owner.agent.ctx.tools,prior);
  await new Promise(resolve=>setImmediate(resolve));
- assert.equal(ctx.tools.selectExecutor(owner.agent),prior);assert.ok(ctx.tools.selectExecutor() instanceof Native.NativeToolExecutor);
+ assert.equal(selectHostRoot(ctx.tools,owner.agent),prior);assert.ok(selectHostRoot(ctx.tools) instanceof NativeRootClass);
  await owner.unregister();await owner.dispose();
 });
