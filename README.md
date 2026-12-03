@@ -3,29 +3,39 @@
 <p align="center"><b>长辈不用装新 App、不用学新界面；你在一个工作台里照看，在自己的微信收每日简报。</b></p>
 
 <p align="center">
+  <a href="https://www.npmjs.com/package/@oxmumu3/dsh-family-assistant"><img alt="npm" src="https://img.shields.io/npm/v/@oxmumu3/dsh-family-assistant?style=flat-square&color=cb3837"></a>
+  <a href="https://github.com/oxmumu3/dsh-family-assistant/stargazers"><img alt="GitHub stars" src="https://img.shields.io/github/stars/oxmumu3/dsh-family-assistant?style=flat-square&color=eab308"></a>
+  <a href="LICENSE"><img alt="MIT" src="https://img.shields.io/badge/License-MIT-blue.svg?style=flat-square"></a>
   <img alt="DeepSeek Harness 0.2.x" src="https://img.shields.io/badge/DeepSeek%20Harness-0.2.x-111?style=flat-square">
-  <img alt="MIT" src="https://img.shields.io/badge/MIT-%E5%BC%80%E6%BA%90-111?style=flat-square">
   <img alt="WeChat" src="https://img.shields.io/badge/%E5%85%A5%E5%8F%A3-%E5%BE%AE%E4%BF%A1-111?style=flat-square">
 </p>
-
-<p align="center"><sub>界面预览为合成数据；实机微信投递仍需本人验证。</sub></p>
 
 作者：牛村木木山 · MIT · 社区开源项目，非官方产品。
 
 ## 三步开通
 
-1. **装。** 打开 Harness，新建会话 → 模式下拉选「创造模式」，发送：
-   > 请从 npm 官方源安装并启用 `@oxmumu3/dsh-family-assistant@latest`。
-2. **加人。** 首次进入默认自动登记你自己（`"我"`）；点「+ 接家人」，说一句「妈妈住上海，喜欢养花，日报短一点」，AI 会整理成资料卡，补一句就能改。
-3. **连接。** 每位成员本人用手机微信扫码确认；选好 Harness 模型，点「开始服务」。请家人在微信发一句「你好」，在手机上看到助手回复，就完成第一次试用。
+1. 在 DeepSeek Harness 新建会话，点顶部「标准模式」下拉，切到「创造模式」。
+2. 复制下面这句话发给 Agent，弹出授权时点「允许」：
 
-新安装默认暂停、成员为空——不会自动扫码、不会给任何人发消息、也不会自动开日报。
+```text
+请通过插件管理器，从 npm 官方源安装并启用 @oxmumu3/dsh-family-assistant@latest。完成后请核对版本和启用状态，再带我打开左侧「家庭助手」。
+```
 
-第一次用下来如果帮上了忙，欢迎点项目页右上角的 **Star**，以后也方便回来找更新。安装卡住了，可以到 [Issues](https://github.com/oxmumu3/dsh-family-assistant/issues) 留下宿主版本和报错。
+（也可以在「插件 -> 添加插件」直接填入 `@oxmumu3/dsh-family-assistant@latest` 安装并启用。）
 
-<p align="center">
-  <img src="docs/assets/workbench.png" alt="乐乐家庭助手工作台：暖纸编辑部布局（家里 / 家人 / 微信与守则）、24 小时家人触达时间线、全局乐乐管家与底部悬浮栏" width="100%">
-</p>
+开源仓库与图文说明（觉得有帮助欢迎点个 Star）：  
+<https://github.com/oxmumu3/dsh-family-assistant>
+
+装好后打开左侧「家庭助手」：点「+ 接家人」用大白话介绍家人，每一位成员本人用手机微信扫码确认，选好模型后点「开始服务」即可。新安装默认暂停、成员为空——不会自动扫码、不会给任何人发消息、也不会自动开日报。
+
+## 实机工作台预览
+
+<table>
+  <tr>
+    <td align="center" width="50%"><img src=".github/images/home-live.png" alt="乐乐家庭助手实机：家里总览与 24 小时家人触达" width="100%"><br><sub>「家里」：待转告行动单 + 24 小时微信触达时间线</sub></td>
+    <td align="center" width="50%"><img src=".github/images/members-live.png" alt="乐乐家庭助手实机：家人独立沙箱与守护设置" width="100%"><br><sub>「家人」：每人独立满血沙箱与防诈 / 问候守则</sub></td>
+  </tr>
+</table>
 
 ## 为什么不是拉一个家庭群
 
@@ -99,6 +109,26 @@ npm start -- --port 3891 --state /absolute/private/review-directory
 ```
 
 本地工作台只监听 loopback，用一次性启动链接建立 HttpOnly cookie；单独启动不带模型，AI 对话应在 Harness 插件里使用。
+
+## 更新日志、问题反馈与支持
+
+- **更新日志与安装包**：查看 [GitHub Releases](https://github.com/oxmumu3/dsh-family-assistant/releases)
+- **问题排查与功能建议**：欢迎附宿主版本与最小复现到 [GitHub Issues](https://github.com/oxmumu3/dsh-family-assistant/issues) 留言
+- **收藏关注**：如果乐乐帮上了忙，欢迎点右上角 **Star** 收藏并追踪后续更新
+
+## oxmumu3 · DSH 生态开源矩阵
+
+| 项目 | 定位 | 核心能力 |
+| :--- | :--- | :--- |
+| **DSH Dot（桌面 + 手机桥）** | [`oxmumu3/dsh-project-companion`](https://github.com/oxmumu3/dsh-project-companion) | 私人参谋与项目助手：今天首屏、原生会话推进、微信/iOS/Android 全端同步 |
+| **发现好插件** | [`oxmumu3/dsh-plugin-finder`](https://github.com/oxmumu3/dsh-plugin-finder) | 按任务目标拼装 14,000+ 社区插件，缺口自动带避坑经验进创造模式补齐 |
+| **Dot 记忆总线** | [`oxmumu3/dot-memory`](https://github.com/oxmumu3/dot-memory) | 跨 6 端本机 Agent（Claude/Codex/Antigravity/DSH 等）共享 4KB 活体记忆与实体 Wiki |
+| **乐乐家庭助手**（当前项目） | [`oxmumu3/dsh-family-assistant`](https://github.com/oxmumu3/dsh-family-assistant) | 让爸妈在微信里各自拥有专属助手，统一工作台看顾提醒与每日简报 |
+| **AI 分身工作台** | [`oxmumu3/ai-twin-starter`](https://github.com/oxmumu3/ai-twin-starter) | 把本机项目与经验提炼成可控数字分身，支持网页扫码体验与敏感越权拦截 |
+| **顺带私教** | [`oxmumu3/dsh-incidental-learn`](https://github.com/oxmumu3/dsh-incidental-learn) | 平时干活不打断，只在关键决策点顺手沉淀可复盘的经验手账 |
+| **iPhone 系统能力 MCP** | [`oxmumu3/dot-iphone-mcp`](https://github.com/oxmumu3/dot-iphone-mcp) | 零中心服务器让电脑 AI Agent 直连 iPhone 日历/提醒/健康/捷径与灵动岛审批 |
+| **DSH 插件避坑经验库** | [`oxmumu3/dsh-plugin-lessons`](https://github.com/oxmumu3/dsh-plugin-lessons) | 公开可核对的 DeepSeek Harness 插件踩坑记录与最佳实践速查库 |
+| **DSH 生态精选与客观雷达** | [`oxmumu3/dsh-ecosystem-feed`](https://github.com/oxmumu3/dsh-ecosystem-feed) | 每日自动刷新的 DeepSeek Harness 生态快照与社区精选公共信源 |
 
 ## 发布
 

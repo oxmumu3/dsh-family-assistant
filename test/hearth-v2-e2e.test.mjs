@@ -605,4 +605,14 @@ test('src/client.js keeps Hearth workbench mounted with zero iframe when native 
   const dockBody = findVdom(failed.tree, n => String(n.props?.className || '').includes('dock-session-body'));
   assert.ok(dockBody, 'dock session body must still render');
   assert.match(vdomText(dockBody), /重试连接/);
+
+  const colophon = findVdom(failed.tree, n => n.type === 'footer' && n.props?.['data-testid'] === 'hearth-colophon');
+  assert.ok(colophon, 'hearth colophon footer must render');
+  const links = [];
+  walkVdom(colophon, n => { if (n?.type === 'a') links.push([n.props?.href, n.props?.target, n.props?.rel]); });
+  assert.deepEqual(links, [
+    ['https://github.com/oxmumu3/dsh-family-assistant', '_blank', 'noopener noreferrer'],
+    ['https://github.com/oxmumu3/dsh-family-assistant/releases', '_blank', 'noopener noreferrer'],
+    ['https://github.com/oxmumu3/dsh-family-assistant/issues', '_blank', 'noopener noreferrer'],
+  ]);
 });

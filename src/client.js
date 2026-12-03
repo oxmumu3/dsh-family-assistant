@@ -2248,6 +2248,37 @@ dialog.hearth-dialog::backdrop {
     padding: 14px;
   }
 }
+
+.hearth-colophon {
+  margin-top: 28px;
+  padding: 14px 0 8px;
+  border-top: 1px solid var(--border);
+  display: flex;
+  flex-direction: row;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 16px;
+  font-size: 12px;
+  color: var(--text-tertiary);
+}
+
+.hearth-colophon-links {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.hearth-root .hearth-colophon-link {
+  color: var(--text-tertiary);
+  text-decoration: none;
+}
+
+.hearth-root .hearth-colophon-link:hover {
+  color: var(--text-primary);
+  text-decoration: underline;
+}
 `;
 
 const LELE_AVATAR = 'data:image/jpeg;base64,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';
@@ -3816,7 +3847,15 @@ function renderHearthWorkbench(React, model) {
             h('div', { role: 'alert', className: 'pill pill-danger' }, actionError)),
           activeTab === 'home' && renderHomeTab(),
           activeTab === 'people' && renderPeopleTab(),
-          activeTab === 'wechat' && renderWechatTab()),
+          activeTab === 'wechat' && renderWechatTab(),
+          h('footer', { className: 'hearth-container hearth-colophon', 'data-testid': 'hearth-colophon' },
+            h('span', null, '乐乐家庭助手 v0.2.11 · MIT 开源'),
+            h('nav', { className: 'hearth-colophon-links', 'aria-label': '项目公开链接' },
+              h('a', { className: 'hearth-colophon-link', href: 'https://github.com/oxmumu3/dsh-family-assistant', target: '_blank', rel: 'noopener noreferrer' }, 'GitHub 开源页'),
+              h('span', { 'aria-hidden': true }, '·'),
+              h('a', { className: 'hearth-colophon-link', href: 'https://github.com/oxmumu3/dsh-family-assistant/releases', target: '_blank', rel: 'noopener noreferrer' }, '更新日志'),
+              h('span', { 'aria-hidden': true }, '·'),
+              h('a', { className: 'hearth-colophon-link', href: 'https://github.com/oxmumu3/dsh-family-assistant/issues', target: '_blank', rel: 'noopener noreferrer' }, '问题反馈')))),
         renderDock()),
       renderSteward()),
     h('div', { className: 'toast-bar' + (toast?.message ? ' visible' : ''), role: 'status' },

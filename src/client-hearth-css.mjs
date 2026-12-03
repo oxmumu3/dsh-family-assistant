@@ -1752,4 +1752,35 @@ dialog.hearth-dialog::backdrop {
     padding: 14px;
   }
 }
+
+.hearth-colophon {
+  margin-top: 28px;
+  padding: 14px 0 8px;
+  border-top: 1px solid var(--border);
+  display: flex;
+  flex-direction: row;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 16px;
+  font-size: 12px;
+  color: var(--text-tertiary);
+}
+
+.hearth-colophon-links {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.hearth-root .hearth-colophon-link {
+  color: var(--text-tertiary);
+  text-decoration: none;
+}
+
+.hearth-root .hearth-colophon-link:hover {
+  color: var(--text-primary);
+  text-decoration: underline;
+}
 `;
