@@ -16,6 +16,7 @@ import * as plugin from '../index.js';
 
 const Native=await import('@deepseek-ai/dsh-tool-registry-native').catch(()=>import('@deepseek-ai/dsh-tool-executor-native'));
 const PtcMod=await import('@deepseek-ai/dsh-tool-registry-ptc').catch(()=>import('@deepseek-ai/dsh-tool-executor-ptc'));
+const PersistedDataMod=await import('@deepseek-ai/dsh-session-data-persisted').catch(()=>null);
 const makePtc=context=>typeof PtcMod.PtcToolRegistry==='function'?new PtcMod.PtcToolRegistry(context,{name:'run_code'}):new PtcMod.PtcExecutor(context);
 const setHostRoot=(tools,root)=>typeof tools.setRoot==='function'?tools.setRoot(root):tools.setExecutor(root);
 const selectHostRoot=(tools,agent)=>typeof tools.selectRoot==='function'?tools.selectRoot(agent):tools.selectExecutor(agent);
@@ -23,6 +24,9 @@ const NativeRootClass=Native.NativeToolRegistry??Native.NativeToolExecutor;
 
 async function fixture(t,{native=true}={}){
  const ctx=new Context();t.after(()=>ctx.fiber.dispose());
+ if(Array.isArray(SessionProjectionRegistry.inject)&&SessionProjectionRegistry.inject.includes('sessionData')&&PersistedDataMod){
+  await ctx.plugin(PersistedDataMod.PersistedSessionDataService??PersistedDataMod.default);
+ }
  await ctx.plugin(SessionProjectionRegistry);
  await ctx.plugin(SystemPrompt,{includeHarnessIdentity:false});
  await ctx.plugin(AgentRegistry);
