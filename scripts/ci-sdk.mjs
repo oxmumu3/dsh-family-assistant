@@ -14,11 +14,12 @@ export async function planSdk(args) {
   const sdk = validateCompatibility(metadata, args[1]);
   const dependencies = { ...metadata.dependencies, ...metadata.devDependencies };
   const is030 = sdk.startsWith('0.3.');
+  const is030Rc3Plus = is030 && sdk !== '0.3.0-rc.1' && sdk !== '0.3.0-rc.2';
   const usesCordis42 = sdk.startsWith('0.2.3-') || is030;
   const usesToolRegistry = usesCordis42 && sdk !== '0.2.3-alpha.1' && sdk !== '0.2.3-alpha.2';
   const scopedOwner = sdk.startsWith('0.2.2-rc.') || usesCordis42;
-  dependencies['@deepseek-ai/cordis'] = is030 ? '4.2.0' : usesToolRegistry ? '4.2.0-alpha.2' : usesCordis42 ? '4.2.0-alpha.1' : scopedOwner ? '4.1.0' : sdk === '0.2.0-rc.2' ? '4.0.4' : '4.0.5';
-  dependencies['@deepseek-ai/schemastery'] = is030 ? '3.20.0' : usesToolRegistry ? '3.20.0-alpha.2' : usesCordis42 ? '3.20.0-alpha.1' : scopedOwner ? '3.19.0' : sdk === '0.2.0-rc.2' ? '3.18.4' : '3.18.5';
+  dependencies['@deepseek-ai/cordis'] = is030Rc3Plus ? '4.2.1' : is030 ? '4.2.0' : usesToolRegistry ? '4.2.0-alpha.2' : usesCordis42 ? '4.2.0-alpha.1' : scopedOwner ? '4.1.0' : sdk === '0.2.0-rc.2' ? '4.0.4' : '4.0.5';
+  dependencies['@deepseek-ai/schemastery'] = is030Rc3Plus ? '3.20.1' : is030 ? '3.20.0' : usesToolRegistry ? '3.20.0-alpha.2' : usesCordis42 ? '3.20.0-alpha.1' : scopedOwner ? '3.19.0' : sdk === '0.2.0-rc.2' ? '3.18.4' : '3.18.5';
   if(!scopedOwner)for(const name of ['dsh-agent','dsh-session-projection','dsh-system-prompt','dsh-scope','dsh-tool-executor-native','dsh-tool-executor-ptc'])delete dependencies['@deepseek-ai/'+name];
   if(usesToolRegistry){
     delete dependencies['@deepseek-ai/dsh-tool-executor-native'];
