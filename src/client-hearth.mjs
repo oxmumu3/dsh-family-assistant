@@ -553,8 +553,7 @@ export function renderHearthWorkbench(React, model) {
                 }, connected ? '带句话' : '去连微信')));
         })),
       h('div', { className: 'timeline-foot' },
-        h('span', null, '注意：显示「已提交微信接口」仅表示投递成功，不代表对方手机已收到或阅读。'),
-        bandNote && h('span', { role: 'status' }, bandNote)));
+        h('span', null, '注意：显示「已提交微信接口」仅表示投递成功，不代表对方手机已收到或阅读。')));
 
   // Render Home Tab
   const renderHomeTab = () => {
@@ -1240,6 +1239,8 @@ export function renderHearthWorkbench(React, model) {
   };
 
   // Render Right Sticky Native Conversation Dock (ALWAYS mounted in VDOM!)
+  const quickDraft = whisperInput.trim();
+  const openFullChat = () => startWith(quickDraft, true);
   const renderDock = () =>
     h('aside', { className: 'hearth-dock ' + (dockOpen ? 'is-open' : 'is-closed'), 'aria-label': '和乐乐原生对话侧栏' },
       h('div', { className: 'dock-head' },
@@ -1254,7 +1255,15 @@ export function renderHearthWorkbench(React, model) {
           onClick: () => setDockOpen(false),
         }, '收起')),
 
-      conversation?.status === 'ready' && (handoff || handoffNote) &&
+      quickDraft && h('div', { role: 'status', className: 'dock-handoff', 'data-family-quick-draft': true },
+        h('strong', null, bandNote || '这段草稿还没放进对话'),
+        h('div', { style: { whiteSpace: 'pre-wrap', overflowWrap: 'anywhere', maxHeight: '4.5em', overflow: 'auto', margin: '4px 0' } }, quickDraft),
+        h('div', { className: 'btn-row' },
+          h('button', { type: 'button', className: 'hearth-btn hearth-btn-primary hearth-btn-sm', disabled: !nativeReady, onClick: openFullChat }, '重试放入'),
+          h('button', { type: 'button', className: 'hearth-btn hearth-btn-ghost hearth-btn-sm',
+            onClick: () => { setDockOpen(false); setWhisperOpen(true); } }, '修改草稿'))),
+
+      !quickDraft && conversation?.status === 'ready' && (handoff || handoffNote) &&
         h('div', { role: 'status', 'data-family-handoff': true, className: 'dock-handoff' },
           handoff && h('div', null,
             h('strong', null, '旧对话框里还有一段没发出的话'),
@@ -1264,7 +1273,8 @@ export function renderHearthWorkbench(React, model) {
               h('button', { type: 'button', className: 'hearth-btn hearth-btn-ghost hearth-btn-sm', onClick: discardHandoff }, '不要了'))),
           handoffNote && h('p', { style: { margin: '4px 0 0', opacity: 0.85 } }, handoffNote)),
 
-      h('div', { className: 'dock-starters' },
+      !quickDraft && h('div', { className: 'dock-starters' },
+        bandNote && h('span', { role: 'status', style: { width: '100%' } }, bandNote),
         h('span', { style: { fontSize: '12px', color: 'var(--text-tertiary)', marginRight: '2px' } }, '可以这样开始'),
         HEARTH_STARTERS.map(([label, prompt]) =>
           h('button', {
@@ -1323,7 +1333,7 @@ export function renderHearthWorkbench(React, model) {
               h('button', {
                 type: 'button',
                 className: 'hearth-btn hearth-btn-ghost hearth-btn-sm',
-                onClick: () => { setWhisperOpen(false); setDockOpen(true); },
+                onClick: openFullChat,
               }, '展开完整对话'),
               h('button', {
                 type: 'button',
@@ -1331,14 +1341,14 @@ export function renderHearthWorkbench(React, model) {
                 'aria-label': '收起',
                 onClick: () => setWhisperOpen(false),
               }, '×'))),
-          h('div', { className: 'whisper-body' }, '比如：“给妈妈带句话说明天降温”“每天晚上7点半提醒爸爸吃药”。点下面任意一句，或者直接写：'),
-          h('div', { className: 'whisper-chips' },
+          !quickDraft && h('div', { className: 'whisper-body' }, '比如：“给妈妈带句话说明天降温”“每天晚上7点半提醒爸爸吃药”。点下面任意一句，或者直接写：'),
+          !quickDraft && h('div', { className: 'whisper-chips' },
             HEARTH_STARTERS.map(([label, prompt]) =>
               h('button', {
                 key: label,
                 type: 'button',
                 className: 'whisper-chip',
-                onClick: () => { setWhisperOpen(false); setDockOpen(true); startWith(prompt); },
+                onClick: () => startWith(prompt),
               }, label))),
           h('div', { className: 'whisper-compose' },
             h('input', {
@@ -1347,17 +1357,17 @@ export function renderHearthWorkbench(React, model) {
               placeholder: '写句想吩咐乐乐的话…',
               value: whisperInput,
               onChange: e => setWhisperInput(e.target.value),
+              onKeyDown: e => {
+                if (!quickDraft || e.key !== 'Enter' || e.nativeEvent?.isComposing || e.keyCode === 229) return;
+                e.preventDefault();
+                openFullChat();
+              },
             }),
             h('button', {
               type: 'button',
               className: 'hearth-btn hearth-btn-primary hearth-btn-sm',
-              onClick: () => {
-                const draft = whisperInput.trim() || '帮我看下今天家里的情况';
-                setWhisperInput('');
-                setWhisperOpen(false);
-                setDockOpen(true);
-                startWith(draft);
-              },
+              disabled: !quickDraft,
+              onClick: openFullChat,
             }, '放进对话'))),
 
       h('button', {
@@ -1365,7 +1375,7 @@ export function renderHearthWorkbench(React, model) {
         className: 'lele-orb-btn',
         'aria-expanded': whisperOpen,
         onClick: () => {
-          if (whisperOpen) { setWhisperOpen(false); setDockOpen(true); }
+          if (whisperOpen) openFullChat();
           else setWhisperOpen(true);
         },
       },

@@ -242,7 +242,7 @@ async function mountPanel({drafts, handoff, draftStatus, family = {}}) {
   const sessionStorage = {getItem: key => store.has(key) ? store.get(key) : null, setItem: (key, value) => store.set(key, String(value)), removeItem: key => store.delete(key)};
   const sessionId = 'family_owner_ee000000-0000-4000-8000-000000000001';
   const initialized = [];
-  const binding = {sessionId, ctx: {get: name => name === 'conversation' ? {input: {requestDraftInitialization: (target, options) => { initialized.push({target, options}); return draftStatus; }}} : undefined}};
+  const binding = {sessionId, ctx: {get: name => name === 'conversation' ? {input: {requestDraftInitialization: (target, options) => { initialized.push({target, options}); return typeof draftStatus === 'function' ? draftStatus() : draftStatus; }}} : undefined}};
   const reference = {ready: Promise.resolve(), binding, release() {}};
   const states = [], effects = [];
   let index = 0, first = true;
@@ -341,4 +341,55 @@ test('a starter phrase never overwrites a draft the Owner already typed', async 
   panel.button(tree, '安排一个提醒').props.onClick();
   tree = panel.render();
   assert.match(JSON.stringify(tree), /输入框里已经有内容，没有覆盖/);
+});
+
+for (const initial of ['preserved', 'blocked', 'unavailable', 'changed']) {
+  test('quick draft survives ' + initial + ' and transfers only after the Owner retries', async () => {
+    let outcome = initial;
+    const panel = await mountPanel({handoff: '旧草稿', draftStatus: () => {
+      if (outcome === 'changed') throw new Error('binding changed');
+      return outcome;
+    }});
+    const byClass = name => panel.find(panel.render(), n => n.props?.className === name)[0];
+    const click = label => panel.button(panel.render(), label).props.onClick();
+    byClass('lele-orb-btn').props.onClick();
+    byClass('whisper-input').props.onChange({target:{value:'周末改在下午'}});
+    click('放进对话');
+    assert.equal(panel.initialized.length, 1);
+    assert.equal(panel.initialized[0].options.clearPreviousDraft, false);
+    assert.equal(byClass('whisper-input'), undefined, 'only the native composer is open');
+    assert.match(JSON.stringify(panel.render()), /周末改在下午/);
+    assert.equal(panel.store.get('family-quick-draft-v1'), '周末改在下午');
+    click('修改草稿');
+    assert.equal(byClass('whisper-input').props.value, '周末改在下午');
+    byClass('whisper-input').props.onChange({target:{value:'改在周日三点'}});
+    click('展开完整对话');
+    assert.equal(panel.initialized.at(-1).options.prompt, '改在周日三点');
+    outcome = 'applied';
+    click('重试放入');
+    assert.equal(panel.initialized.length, 3);
+    assert.equal(panel.initialized.at(-1).options.prompt, '改在周日三点');
+    assert.equal(panel.store.has('family-quick-draft-v1'), false);
+    assert.doesNotMatch(JSON.stringify(panel.render()), /改在周日三点/);
+    assert.match(JSON.stringify(panel.render()), /旧草稿/, 'the separate legacy handoff is untouched');
+  });
+}
+
+test('opening full chat carries the quick draft but never invents a request for empty input', async () => {
+  const panel = await mountPanel({draftStatus:'applied'});
+  const byClass = name => panel.find(panel.render(), n => n.props?.className === name)[0];
+  byClass('lele-orb-btn').props.onClick();
+  assert.equal(panel.button(panel.render(), '放进对话').props.disabled, true);
+  panel.button(panel.render(), '展开完整对话').props.onClick();
+  assert.equal(panel.initialized.length, 0);
+  panel.button(panel.render(), '收起').props.onClick();
+  byClass('lele-orb-btn').props.onClick();
+  byClass('whisper-input').props.onChange({target:{value:'先看安排'}});
+  const enter = isComposing => byClass('whisper-input').props.onKeyDown({key:'Enter',nativeEvent:{isComposing},preventDefault(){}});
+  enter(true);
+  assert.equal(panel.initialized.length, 0);
+  enter(false);
+  assert.equal(panel.initialized.length, 1);
+  assert.equal(panel.initialized[0].options.prompt, '先看安排');
+  assert.doesNotMatch(JSON.stringify(panel.render()), /先看安排/);
 });

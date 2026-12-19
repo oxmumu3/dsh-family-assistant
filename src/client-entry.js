@@ -81,6 +81,7 @@ window.__ModuleLoader__.load({
         ['安排一个提醒', '帮我安排一个提醒：'],
         ['交代的事办得怎么样', '我之前交代的事都办得怎么样了？'],
       ];
+      const QUICK_DRAFT_KEY = 'family-quick-draft-v1';
       const HANDOFF_KEY = 'family-native-chat-handoff-v1';
       const WORKBENCH_DRAFTS_KEY = 'family-workbench-drafts-v1';
       function collectNativeHandoff() {
@@ -132,7 +133,15 @@ window.__ModuleLoader__.load({
         const [selectedPersonId, setSelectedPersonId] = React.useState('');
         const [expandedInboxId, setExpandedInboxId] = React.useState('');
         const [replyDrafts, setReplyDrafts] = React.useState({});
-        const [whisperInput, setWhisperInput] = React.useState('');
+        const [whisperInput, setQuickDraft] = React.useState('');
+        const setWhisperInput = value => {
+          setQuickDraft(value);
+          setBandNote('');
+          try {
+            if (value) window.sessionStorage.setItem(QUICK_DRAFT_KEY, value);
+            else window.sessionStorage.removeItem(QUICK_DRAFT_KEY);
+          } catch { /* Storage may be unavailable in the Host. */ }
+        };
         const [reminderFormOpen, setReminderFormOpen] = React.useState(false);
         const [reminderDraft, setReminderDraft] = React.useState({ personId: '', date: '', time: '09:00', repeat: 'once', text: '' });
         const [habitDraft, setHabitDraft] = React.useState('');
@@ -243,6 +252,11 @@ window.__ModuleLoader__.load({
           if (typeof timer?.unref === 'function') timer.unref();
           return () => { active = false; window.removeEventListener?.('focus', load); clearInterval(timer); };
         }, [attempt]);
+        React.useEffect(() => {
+          if (!nativeCapable) return;
+          try { setQuickDraft(window.sessionStorage.getItem(QUICK_DRAFT_KEY) || ''); }
+          catch { /* The open panel still owns its draft. */ }
+        }, [nativeCapable]);
         // Open (or create once) the Owner's desktop conversation and retain it.
         // Opening never sends a message. Any failure falls back to the iframe chat.
         React.useEffect(() => {
@@ -505,15 +519,17 @@ window.__ModuleLoader__.load({
           setHandoff('');
           setHandoffNote('已丢弃这段旧草稿。');
         };
-        const startWith = prompt => {
+        const startWith = (prompt, fromQuick = false) => {
+          setWhisperOpen(false);
           setDockOpen(true);
-          try {
-            const status = putInComposer(prompt);
-            setBandNote(status === 'applied' ? '已放进下方输入框，补全后按回车发送。'
-              : status === 'preserved' ? '输入框里已经有内容，没有覆盖。' : '对话正在处理，稍后再试。');
-          } catch {
-            setBandNote('输入框暂时不可用，直接在下方输入也可以。');
-          }
+          if (!prompt) { setBandNote(''); return; }
+          // Retain the quick draft until this exact Host binding acknowledges it.
+          let status;
+          try { status = putInComposer(prompt); } catch { status = 'unavailable'; }
+          if (status === 'applied' && fromQuick) setWhisperInput('');
+          setBandNote(status === 'applied' ? '已放进下方输入框，确认后由你发送。'
+            : status === 'preserved' ? '输入框里已经有内容，没有覆盖。'
+            : status === 'blocked' ? '对话正在提交，请稍后再试。' : '暂时无法放进输入框，请稍后再试。');
         };
         if (nativeCapable) {
           return renderHearthWorkbench(React, {
@@ -527,7 +543,10 @@ window.__ModuleLoader__.load({
             handoff,
             handoffNote,
             dockOpen,
-            setDockOpen,
+            setDockOpen: open => {
+              if (!open) setBandNote('');
+              setDockOpen(open);
+            },
             whisperOpen,
             setWhisperOpen,
             nudgeDismissed,

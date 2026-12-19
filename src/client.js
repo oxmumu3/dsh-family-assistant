@@ -2836,8 +2836,7 @@ function renderHearthWorkbench(React, model) {
                 }, connected ? '带句话' : '去连微信')));
         })),
       h('div', { className: 'timeline-foot' },
-        h('span', null, '注意：显示「已提交微信接口」仅表示投递成功，不代表对方手机已收到或阅读。'),
-        bandNote && h('span', { role: 'status' }, bandNote)));
+        h('span', null, '注意：显示「已提交微信接口」仅表示投递成功，不代表对方手机已收到或阅读。')));
 
   // Render Home Tab
   const renderHomeTab = () => {
@@ -3523,6 +3522,8 @@ function renderHearthWorkbench(React, model) {
   };
 
   // Render Right Sticky Native Conversation Dock (ALWAYS mounted in VDOM!)
+  const quickDraft = whisperInput.trim();
+  const openFullChat = () => startWith(quickDraft, true);
   const renderDock = () =>
     h('aside', { className: 'hearth-dock ' + (dockOpen ? 'is-open' : 'is-closed'), 'aria-label': '和乐乐原生对话侧栏' },
       h('div', { className: 'dock-head' },
@@ -3537,7 +3538,15 @@ function renderHearthWorkbench(React, model) {
           onClick: () => setDockOpen(false),
         }, '收起')),
 
-      conversation?.status === 'ready' && (handoff || handoffNote) &&
+      quickDraft && h('div', { role: 'status', className: 'dock-handoff', 'data-family-quick-draft': true },
+        h('strong', null, bandNote || '这段草稿还没放进对话'),
+        h('div', { style: { whiteSpace: 'pre-wrap', overflowWrap: 'anywhere', maxHeight: '4.5em', overflow: 'auto', margin: '4px 0' } }, quickDraft),
+        h('div', { className: 'btn-row' },
+          h('button', { type: 'button', className: 'hearth-btn hearth-btn-primary hearth-btn-sm', disabled: !nativeReady, onClick: openFullChat }, '重试放入'),
+          h('button', { type: 'button', className: 'hearth-btn hearth-btn-ghost hearth-btn-sm',
+            onClick: () => { setDockOpen(false); setWhisperOpen(true); } }, '修改草稿'))),
+
+      !quickDraft && conversation?.status === 'ready' && (handoff || handoffNote) &&
         h('div', { role: 'status', 'data-family-handoff': true, className: 'dock-handoff' },
           handoff && h('div', null,
             h('strong', null, '旧对话框里还有一段没发出的话'),
@@ -3547,7 +3556,8 @@ function renderHearthWorkbench(React, model) {
               h('button', { type: 'button', className: 'hearth-btn hearth-btn-ghost hearth-btn-sm', onClick: discardHandoff }, '不要了'))),
           handoffNote && h('p', { style: { margin: '4px 0 0', opacity: 0.85 } }, handoffNote)),
 
-      h('div', { className: 'dock-starters' },
+      !quickDraft && h('div', { className: 'dock-starters' },
+        bandNote && h('span', { role: 'status', style: { width: '100%' } }, bandNote),
         h('span', { style: { fontSize: '12px', color: 'var(--text-tertiary)', marginRight: '2px' } }, '可以这样开始'),
         HEARTH_STARTERS.map(([label, prompt]) =>
           h('button', {
@@ -3606,7 +3616,7 @@ function renderHearthWorkbench(React, model) {
               h('button', {
                 type: 'button',
                 className: 'hearth-btn hearth-btn-ghost hearth-btn-sm',
-                onClick: () => { setWhisperOpen(false); setDockOpen(true); },
+                onClick: openFullChat,
               }, '展开完整对话'),
               h('button', {
                 type: 'button',
@@ -3614,14 +3624,14 @@ function renderHearthWorkbench(React, model) {
                 'aria-label': '收起',
                 onClick: () => setWhisperOpen(false),
               }, '×'))),
-          h('div', { className: 'whisper-body' }, '比如：“给妈妈带句话说明天降温”“每天晚上7点半提醒爸爸吃药”。点下面任意一句，或者直接写：'),
-          h('div', { className: 'whisper-chips' },
+          !quickDraft && h('div', { className: 'whisper-body' }, '比如：“给妈妈带句话说明天降温”“每天晚上7点半提醒爸爸吃药”。点下面任意一句，或者直接写：'),
+          !quickDraft && h('div', { className: 'whisper-chips' },
             HEARTH_STARTERS.map(([label, prompt]) =>
               h('button', {
                 key: label,
                 type: 'button',
                 className: 'whisper-chip',
-                onClick: () => { setWhisperOpen(false); setDockOpen(true); startWith(prompt); },
+                onClick: () => startWith(prompt),
               }, label))),
           h('div', { className: 'whisper-compose' },
             h('input', {
@@ -3630,17 +3640,17 @@ function renderHearthWorkbench(React, model) {
               placeholder: '写句想吩咐乐乐的话…',
               value: whisperInput,
               onChange: e => setWhisperInput(e.target.value),
+              onKeyDown: e => {
+                if (!quickDraft || e.key !== 'Enter' || e.nativeEvent?.isComposing || e.keyCode === 229) return;
+                e.preventDefault();
+                openFullChat();
+              },
             }),
             h('button', {
               type: 'button',
               className: 'hearth-btn hearth-btn-primary hearth-btn-sm',
-              onClick: () => {
-                const draft = whisperInput.trim() || '帮我看下今天家里的情况';
-                setWhisperInput('');
-                setWhisperOpen(false);
-                setDockOpen(true);
-                startWith(draft);
-              },
+              disabled: !quickDraft,
+              onClick: openFullChat,
             }, '放进对话'))),
 
       h('button', {
@@ -3648,7 +3658,7 @@ function renderHearthWorkbench(React, model) {
         className: 'lele-orb-btn',
         'aria-expanded': whisperOpen,
         onClick: () => {
-          if (whisperOpen) { setWhisperOpen(false); setDockOpen(true); }
+          if (whisperOpen) openFullChat();
           else setWhisperOpen(true);
         },
       },
@@ -3953,6 +3963,7 @@ window.__ModuleLoader__.load({
         ['安排一个提醒', '帮我安排一个提醒：'],
         ['交代的事办得怎么样', '我之前交代的事都办得怎么样了？'],
       ];
+      const QUICK_DRAFT_KEY = 'family-quick-draft-v1';
       const HANDOFF_KEY = 'family-native-chat-handoff-v1';
       const WORKBENCH_DRAFTS_KEY = 'family-workbench-drafts-v1';
       function collectNativeHandoff() {
@@ -4004,7 +4015,15 @@ window.__ModuleLoader__.load({
         const [selectedPersonId, setSelectedPersonId] = React.useState('');
         const [expandedInboxId, setExpandedInboxId] = React.useState('');
         const [replyDrafts, setReplyDrafts] = React.useState({});
-        const [whisperInput, setWhisperInput] = React.useState('');
+        const [whisperInput, setQuickDraft] = React.useState('');
+        const setWhisperInput = value => {
+          setQuickDraft(value);
+          setBandNote('');
+          try {
+            if (value) window.sessionStorage.setItem(QUICK_DRAFT_KEY, value);
+            else window.sessionStorage.removeItem(QUICK_DRAFT_KEY);
+          } catch { /* Storage may be unavailable in the Host. */ }
+        };
         const [reminderFormOpen, setReminderFormOpen] = React.useState(false);
         const [reminderDraft, setReminderDraft] = React.useState({ personId: '', date: '', time: '09:00', repeat: 'once', text: '' });
         const [habitDraft, setHabitDraft] = React.useState('');
@@ -4115,6 +4134,11 @@ window.__ModuleLoader__.load({
           if (typeof timer?.unref === 'function') timer.unref();
           return () => { active = false; window.removeEventListener?.('focus', load); clearInterval(timer); };
         }, [attempt]);
+        React.useEffect(() => {
+          if (!nativeCapable) return;
+          try { setQuickDraft(window.sessionStorage.getItem(QUICK_DRAFT_KEY) || ''); }
+          catch { /* The open panel still owns its draft. */ }
+        }, [nativeCapable]);
         // Open (or create once) the Owner's desktop conversation and retain it.
         // Opening never sends a message. Any failure falls back to the iframe chat.
         React.useEffect(() => {
@@ -4377,15 +4401,17 @@ window.__ModuleLoader__.load({
           setHandoff('');
           setHandoffNote('已丢弃这段旧草稿。');
         };
-        const startWith = prompt => {
+        const startWith = (prompt, fromQuick = false) => {
+          setWhisperOpen(false);
           setDockOpen(true);
-          try {
-            const status = putInComposer(prompt);
-            setBandNote(status === 'applied' ? '已放进下方输入框，补全后按回车发送。'
-              : status === 'preserved' ? '输入框里已经有内容，没有覆盖。' : '对话正在处理，稍后再试。');
-          } catch {
-            setBandNote('输入框暂时不可用，直接在下方输入也可以。');
-          }
+          if (!prompt) { setBandNote(''); return; }
+          // Retain the quick draft until this exact Host binding acknowledges it.
+          let status;
+          try { status = putInComposer(prompt); } catch { status = 'unavailable'; }
+          if (status === 'applied' && fromQuick) setWhisperInput('');
+          setBandNote(status === 'applied' ? '已放进下方输入框，确认后由你发送。'
+            : status === 'preserved' ? '输入框里已经有内容，没有覆盖。'
+            : status === 'blocked' ? '对话正在提交，请稍后再试。' : '暂时无法放进输入框，请稍后再试。');
         };
         if (nativeCapable) {
           return renderHearthWorkbench(React, {
@@ -4399,7 +4425,10 @@ window.__ModuleLoader__.load({
             handoff,
             handoffNote,
             dockOpen,
-            setDockOpen,
+            setDockOpen: open => {
+              if (!open) setBandNote('');
+              setDockOpen(open);
+            },
             whisperOpen,
             setWhisperOpen,
             nudgeDismissed,
