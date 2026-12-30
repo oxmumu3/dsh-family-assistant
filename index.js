@@ -1,3 +1,4 @@
+import {registeredOnce} from './src/workspace-identity.mjs';
 import {installOwnerMobileControl} from './src/owner-mobile-control.mjs';
 import {homedir} from 'node:os';
 import {join,resolve} from 'node:path';
@@ -55,7 +56,7 @@ export function apply(ctx,config={}){
   const memberAgent=createMemberAgent({directory:storageDir,ctx,readConfig:()=>runtime.store.snapshot().config});
   const memberReportFeedback=createMemberReportFeedback({directory:storageDir,ctx,readConfig:()=>runtime.store.snapshot().config});
   const classifyImportantEvent=createImportantEventClassifier(ctx,()=>runtime.store.snapshot().config);
-  const workspaceCurrentSync=(root,workspaceId)=>{try{const rows=ctx.get('workspaceRegistry',false)?.list?.();if(!Array.isArray(rows))return false;const byId=rows.filter(row=>row?.id===workspaceId),byPath=rows.filter(row=>row?.path===root);return byId.length===1&&byPath.length===1&&byId[0]===byPath[0];}catch{return false;}};
+  const workspaceCurrentSync=(root,workspaceId)=>registeredOnce(ctx,root,workspaceId);
   // Native member link is optional: it only exists when the Host exposes the
   // agent and session controllers. The per-member flag file decides whether any
   // message actually takes it; otherwise everything stays on the legacy path.

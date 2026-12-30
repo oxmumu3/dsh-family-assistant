@@ -549,6 +549,9 @@ export function createServiceSetup({ directory, store, toolbox, listProjects, di
       if (!bounded(args.text, 6000)) fail('service_invalid_argument');
       if (args.selection) { if (!plain(args.selection, ['draftId', 'revision', 'choiceId'])) fail('service_invalid_argument'); return selectInner({ ...args, ...args.selection }); }
       const value = args.text.trim().normalize('NFKC'), active = current(args);
+      // One-off delivery must consume the exact draft the Owner selected.
+      // Recheck inside the queue, after any earlier edit or send has settled.
+      if (args.draftId !== undefined && locate(args) !== active) fail('service_draft_changed');
       const intent = setupIntentText(value);
       if (materialReadIntent(value) || toolIn(value) && !toolIn(intent)) return null;
       if (toolIn(intent) && nonActionSetup(intent)) return { reply: '暂不变更这项服务配置。等你明确要求时再安排。' };
@@ -580,6 +583,7 @@ export function createServiceSetup({ directory, store, toolbox, listProjects, di
       const result = await enrich(draft, value);
       if (digestContinuation && sendDigestNow(value) && draft.personId && draft.resource && draft.digestFound && expectedRoute && !draft.missing.some(key => !['time', 'timeZone', 'repeat'].includes(key))) {
         if (!live(draft) || !same(route(draft.personId), expectedRoute) || ownerRoute && !same(route(draft.ownerId), ownerRoute)) return stale(draft);
+        if (args.draftOnly) return { ...result, reply: `已找到对应日报。这里只生成草稿，未发送给${draft.personLabel}。${draft.requestedSchedule ? '每天推送的时间仍待确认。' : ''}` };
         const proposal = { kind: 'ai_digest_once', draftId: draft.id, revision: draft.revision, personId: draft.personId, resource: {workspaceId:draft.resource.workspaceId,relativePath:draft.resource.relativePath}, source: { bytes: draft.sourceSelection.bytes, updatedAt: draft.sourceSelection.updatedAt }, authorization: 'explicit_now', expectedRoute, ...(ownerRoute ? { ownerRoute } : {}) };
         return { ...result, reply: `已找到对应日报，将为${draft.personLabel}尝试发送一次。${draft.requestedSchedule ? '每天推送的时间仍待确认。' : ''}`, deliveryProposal: proposal };
       }

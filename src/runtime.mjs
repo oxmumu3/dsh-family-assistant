@@ -1442,7 +1442,9 @@ export function createRuntime({directory,api,respond,planOwner,planWorkbench,pla
     const marker=result.draft.status==='ready'&&summary.trim()?serviceDraftMarker(result.draft.revision):null;
     if(origin==='wechat'&&marker)ownerServiceViews.record({sessionId,sourceRequestId:authority.sourceRequestId,personId:authority.personId,origin,contextId,draftId:result.draft.id,revision:result.draft.revision,summary,marker});
     // Preview only: an immediate-send proposal must never reach a sender from here.
-    const{deliveryProposal,...preview}=result;void deliveryProposal;
+    const{deliveryProposal,...preview}=result;
+    // Older saved previews can carry a proposal with a promise to send.
+    if(deliveryProposal)preview.reply='已找到对应日报。这里只生成草稿，未发送。';
     if(origin!=='wechat'||!marker)return preview;
     // The readable marker travels in the rendered reply. The Owner never has to
     // copy it; confirmation only needs to find it in the accepted reply.
@@ -2205,7 +2207,8 @@ export function createRuntime({directory,api,respond,planOwner,planWorkbench,pla
     if(op==='service_send_once'){
       const actorId=ownerId(),draft=serviceSetup.snapshotForOwner({actorId}).find(row=>row.id===args.draftId);
       if(!draft||draft.revision!==args.revision||!['needs_input','ready'].includes(draft.status)||draft.toolId!=='ai_digest')throw new Error('这项日报安排已变化，请核对当前版本。');
-      const result=await serviceSetup.handle({actorId,origin:draft.origin,contextId:draft.contextId,text:'现在发一次',requestId:'once-'+args.requestId});
+      if(typeof args.requestId!=='string'||!args.requestId.trim()||args.requestId.length>150)throw new Error('请提供有效的一次性发送请求编号。');
+      const result=await serviceSetup.handle({actorId,origin:draft.origin,contextId:draft.contextId,draftId:draft.id,revision:draft.revision,text:'现在发一次',requestId:'once-'+args.requestId}).catch(error=>{throw new Error(serviceSetupErrorText(error));});
       if(result?.draft?.id!==draft.id)throw new Error('当前日报对象已改变，没有发送。');
       await workbench.external({text:'这份日报先发一次',requestId:'once-'+args.requestId},()=>sendDiscoveredDigest(store.person(actorId),result,'once-'+args.requestId));return status();
     }

@@ -37,7 +37,17 @@ async function fixture(t,{native=true}={}){
  const agent=async id=>{
   const value={id,session:{id},status:'idle'};
   const scope=createScope(scopeHost,value);value.ctx=scope.ctx;
-  const unregister=value.ctx.agents.register(value);await unregister;
+  const registry=value.ctx.agents;
+  // 0.4 splits registration. Keep the exact detach function under the
+  // agent's scope before emitting agent/created, including on setup failure.
+  const unregister=typeof registry.register==='function'
+   ? registry.register(value)
+   : value.ctx.effect(async function*(){
+     yield registry.enter(value);
+     await registry.announce(value,'startup');
+    },'family-owner-test.register');
+  await unregister;
+  assert.equal(registry.get(id),value);
   return {...scope,agent:value,unregister};
  };
  return {ctx,agent};
