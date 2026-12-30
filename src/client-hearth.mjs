@@ -1576,7 +1576,7 @@ export function renderHearthWorkbench(React, model) {
           activeTab === 'people' && renderPeopleTab(),
           activeTab === 'wechat' && renderWechatTab(),
           h('footer', { className: 'hearth-container hearth-colophon', 'data-testid': 'hearth-colophon' },
-            h('span', null, '乐乐家庭助手 v0.2.11 · MIT 开源'),
+            h('span', null, '乐乐家庭助手 · MIT 开源'),
             h('nav', { className: 'hearth-colophon-links', 'aria-label': '项目公开链接' },
               h('a', { className: 'hearth-colophon-link', href: 'https://github.com/oxmumu3/dsh-family-assistant', target: '_blank', rel: 'noopener noreferrer' }, 'GitHub 开源页'),
               h('span', { 'aria-hidden': true }, '·'),
